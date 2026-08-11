@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Treino de Escala Cromática</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600;900&family=Space+Mono:wght@400;700&display=swap');
+
+  :root{
+    --wood-dark: #2b1d14;
+    --wood: #3f2a1c;
+    --wood-light: #5a3d28;
+    --fret: #c9a876;
+    --brass: #c99a3d;
+    --string: #d8d0c0;
+    --ok: #6b9b5e;
+    --err: #b5533f;
+    --cream: #f3ead9;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh;
+    background: radial-gradient(ellipse at top, #4a3222, var(--wood-dark) 70%);
+    font-family:'Space Mono', monospace; color: var(--cream);
+    display:flex; justify-content:center; padding:32px 16px 60px;
+  }
+  .wrap{ max-width:560px; width:100%; }
+  h1{ font-family:'Fraunces', serif; font-weight:900; font-size:2rem; margin:0 0 4px; color: var(--brass); letter-spacing:-0.5px; }
+  .sub{ margin:0 0 24px; opacity:0.75; font-size:0.9rem; }
+
+  .levels{ display:flex; gap:8px; margin-bottom:10px; }
+  .levels button{
+    flex:1; padding:12px 6px; border-radius:10px; border:1px solid var(--wood-light);
+    background:transparent; color:var(--cream); font-family:'Space Mono',monospace;
+    font-size:0.78rem; font-weight:700; cursor:pointer; opacity:0.55; transition:all .15s;
+  }
+  .levels button.active{ background:var(--brass); color:var(--wood-dark); opacity:1; border-color:var(--brass); }
+  .levelDesc{ font-size:0.75rem; opacity:0.65; margin:0 0 20px; line-height:1.5; min-height:36px; }
+  .levelDesc b{ color:var(--brass); }
+
+  .strings-focus{ margin-bottom:18px; }
+  .focus-label{ font-size:0.72rem; opacity:0.6; display:block; margin-bottom:8px; }
+  .focus-btns{ display:flex; flex-wrap:wrap; gap:6px; }
+  .focus-btns button{
+    padding:7px 10px; border-radius:6px; border:1px solid var(--wood-light);
+    background:rgba(255,255,255,0.03); color:var(--cream); font-family:'Space Mono',monospace;
+    font-size:0.72rem; cursor:pointer; opacity:0.5; transition:all .12s;
+  }
+  .focus-btns button.on{ background:rgba(201,154,61,0.25); border-color:var(--brass); opacity:1; color:var(--brass); font-weight:700; }
+
+  .card{
+    background: linear-gradient(180deg, var(--wood), var(--wood-dark));
+    border:1px solid var(--wood-light); border-radius:16px; padding:26px 22px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+  .score{ display:flex; justify-content:space-between; font-size:0.78rem; opacity:0.75; margin-bottom:16px;}
+  .score b{ color:var(--brass); }
+  .score span.streak{ color:var(--ok); font-weight:700; }
+
+  .board{
+    position:relative; background: linear-gradient(180deg, #6b4a30, #4a3220);
+    border-radius:8px; padding:18px 14px; margin-bottom:20px; overflow:hidden;
+  }
+  .fretwire{ position:absolute; top:0; bottom:0; width:3px; background:var(--fret); opacity:0.55; }
+  .strings{ display:flex; flex-direction:column; gap:10px; position:relative; z-index:1;}
+  .stringline{ height:2px; background:var(--string); opacity:0.5; width:100%; }
+  .marker{
+    position:absolute; width:34px; height:34px; border-radius:50%; background: var(--brass); color:var(--wood-dark);
+    font-weight:700; display:flex; align-items:center; justify-content:center; top:50%; transform:translate(-50%,-50%);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.4); font-family:'Fraunces',serif; font-size:1.05rem; z-index:2;
+  }
+  .prompt{ font-family:'Fraunces', serif; font-size:1.1rem; margin-bottom:14px; line-height:1.4; }
+  .prompt em{ color:var(--brass); font-style:normal; font-weight:600; }
+
+  .hintRow{ display:flex; gap:8px; margin-bottom:12px; }
+  .hintBtn{
+    display:block; padding:9px 8px; border-radius:8px; border:1px dashed var(--brass); background:transparent;
+    color:var(--brass); font-family:'Space Mono',monospace; font-size:0.68rem; cursor:pointer; opacity:0.8; flex:1;
+  }
+  .hintBtn:hover{ opacity:1; background:rgba(201,154,61,0.08); }
+  .hintText{
+    font-size:0.78rem; line-height:1.5; margin-bottom:14px; padding:10px 12px;
+    background:rgba(201,154,61,0.08); border-left:2px solid var(--brass); border-radius:4px; display:none;
+  }
+  .hintText.show{ display:block; }
+  .oct-row{ display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  .oct-label{ font-size:0.66rem; opacity:0.7; width:78px; flex-shrink:0; }
+  .oct-track{ position:relative; flex:1; height:24px; background:rgba(0,0,0,0.2); border-radius:5px; }
+  .oct-marker{
+    position:absolute; top:50%; width:24px; height:24px; border-radius:50%; background:var(--brass); color:var(--wood-dark);
+    font-weight:700; display:flex; align-items:center; justify-content:center; transform:translate(-50%,-50%); font-size:0.7rem;
+  }
+  .oct-desc{ font-size:0.76rem; margin:0; opacity:0.9; }
+
+  .options{ display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:14px;}
+  .options button{
+    padding:12px 6px; border-radius:8px; border:1px solid var(--wood-light); background:rgba(255,255,255,0.03);
+    color:var(--cream); font-family:'Space Mono',monospace; font-size:0.85rem; cursor:pointer; transition:all .12s;
+  }
+  .options button:hover{ background:rgba(201,154,61,0.15); border-color:var(--brass); }
+  .options button.correct{ background:var(--ok); border-color:var(--ok); color:#fff; }
+  .options button.wrong{ background:var(--err); border-color:var(--err); color:#fff; }
+  .options button:disabled{ cursor:default; }
+
+  .feedback{ min-height:20px; font-size:0.82rem; margin-bottom:10px; }
+  .feedback.ok{ color:var(--ok); }
+  .feedback.err{ color:#e8a597; }
+
+  .next{
+    width:100%; padding:12px; border-radius:8px; border:none; background:var(--brass); color:var(--wood-dark);
+    font-weight:700; font-family:'Space Mono',monospace; cursor:pointer; font-size:0.9rem; opacity:0; pointer-events:none; transition:opacity .15s;
+  }
+  .next.show{ opacity:1; pointer-events:all; }
+
+  .hint{ font-size:0.72rem; opacity:0.5; margin-top:16px; text-align:center; line-height:1.5; }
+
+  .mapCard{ margin-top:22px; }
+  .mapTitle{ font-family:'Fraunces', serif; font-weight:900; font-size:1.1rem; margin:0 0 6px; color:var(--brass); }
+  .mapSub{ font-size:0.75rem; opacity:0.7; margin:0 0 14px; line-height:1.4; }
+  .mapTableWrap{ overflow-x:auto; }
+  table.mapTable{ border-collapse:collapse; width:100%; font-size:0.76rem; }
+  table.mapTable th, table.mapTable td{ padding:7px 5px; text-align:center; border-bottom:1px solid rgba(255,255,255,0.06); }
+  table.mapTable th{ opacity:0.6; font-weight:400; font-size:0.66rem; }
+  table.mapTable td.stringName{ text-align:left; opacity:0.85; white-space:nowrap; font-size:0.7rem; }
+  table.mapTable tr.focusRow td.stringName{ color:var(--brass); font-weight:700; opacity:1; }
+  table.mapTable tr.focusRow td{ background:rgba(201,154,61,0.1); }
+  table.mapTable tr.dimRow{ opacity:0.4; }
+  table.mapTable tr.focusRow td.noteCell{ color:var(--cream); font-weight:700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Treino de Escala Cromática</h1>
+  <p class="sub">Escolha seu nível — o treino se ajusta pra você ir subindo de degrau.</p>
+
+  <div class="levels" id="levels">
+    <button class="active" data-level="basico">Básico</button>
+    <button data-level="intermediario">Intermediário</button>
+    <button data-level="avancado">Avançado</button>
+  </div>
+  <p class="levelDesc" id="levelDesc"></p>
+
+  <div class="strings-focus" id="stringsFocus">
+    <span class="focus-label">Cordas no treino:</span>
+    <div class="focus-btns" id="focusBtns"></div>
+  </div>
+
+  <div class="card">
+    <div class="score">
+      <span>Acertos: <b id="scoreOk">0</b></span>
+      <span class="streak" id="streakEl"></span>
+      <span>Erros: <b id="scoreErr">0</b></span>
+    </div>
+
+    <div class="board" id="board">
+      <div class="strings"><div class="stringline"></div></div>
+    </div>
+
+    <div class="prompt" id="prompt">Carregando...</div>
+    <div class="hintRow" id="hintRow">
+      <button class="hintBtn" id="hintBtn">💡 Posto mais próximo</button>
+      <button class="hintBtn" id="octaveBtn">🔗 Forma de oitava</button>
+    </div>
+    <div class="hintText" id="hintText"></div>
+    <div class="hintText" id="octaveDiagram"></div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="next" id="nextBtn">Próxima →</button>
+  </div>
+
+  <p class="hint">Dica geral: só existe meio tom "puro" (sem casa entre) de Mi→Fá e de Si→Dó. O resto sempre tem sustenido no meio.</p>
+
+  <div class="card mapCard">
+    <h2 class="mapTitle">Mapa de Referência — Postos</h2>
+    <p class="mapSub">Cordas destacadas em dourado = as que você está treinando agora nesse nível.</p>
+    <div class="mapTableWrap" id="mapTableWrap"></div>
+  </div>
+</div>
+
+<script>
+const NOTES = ["Dó","Dó# / Ré♭","Ré","Ré# / Mi♭","Mi","Fá","Fá# / Sol♭","Sol","Sol# / Lá♭","Lá","Lá# / Si♭","Si"];
+const STRINGS = [
+  {id:6, name:"6ª corda (Mi grave)", openIdx:4},
+  {id:5, name:"5ª corda (Lá)", openIdx:9},
+  {id:4, name:"4ª corda (Ré)", openIdx:2},
+  {id:3, name:"3ª corda (Sol)", openIdx:7},
+  {id:2, name:"2ª corda (Si)", openIdx:11},
+  {id:1, name:"1ª corda (Mi agudo)", openIdx:4},
+];
+const LANDMARK_FRETS = [0,3,5,7,9,12];
+const ALL_FRETS = [0,1,2,3,4,5,6,7,8,9,10,11];
+
+const LEVELS = {
+  basico:{
+    label:"Básico",
+    desc:"Só as <b>casas com marcador</b> (0,3,5,7,9,12) nas cordas 6 e 5. Dicas de posto e forma de oitava disponíveis.",
+    frets: LANDMARK_FRETS,
+    defaultStrings: [6,5],
+    allowStringPick: true,
+    optionCount: 4,
+    showHints: true,
+    sequenceMix: 0
+  },
+  intermediario:{
+    label:"Intermediário",
+    desc:"<b>Todas as casas</b> (0 a 11) nas cordas 6, 5, 4 e 3. Só a dica de forma de oitava fica disponível — os postos você já deve saber.",
+    frets: ALL_FRETS,
+    defaultStrings: [6,5,4,3],
+    allowStringPick: true,
+    optionCount: 4,
+    showHints: "octaveOnly",
+    sequenceMix: 0.15
+  },
+  avancado:{
+    label:"Avançado",
+    desc:"<b>Todas as 6 cordas</b>, todas as casas, sem dicas, mais opções de resposta e perguntas de sequência misturadas.",
+    frets: ALL_FRETS,
+    defaultStrings: [6,5,4,3,2,1],
+    allowStringPick: false,
+    optionCount: 6,
+    showHints: false,
+    sequenceMix: 0.35
+  }
+};
+
+let levelKey = "basico";
+let activeStringIds = new Set(LEVELS[levelKey].defaultStrings);
+let scoreOk = 0, scoreErr = 0, streak = 0;
+let current = null;
+
+const promptEl = document.getElementById("prompt");
+const optionsEl = document.getElementById("options");
+const feedbackEl = document.getElementById("feedback");
+const nextBtn = document.getElementById("nextBtn");
+const boardEl = document.getElementById("board");
+const focusBtnsEl = document.getElementById("focusBtns");
+const hintBtn = document.getElementById("hintBtn");
+const hintText = document.getElementById("hintText");
+const octaveBtn = document.getElementById("octaveBtn");
+const octaveDiagram = document.getElementById("octaveDiagram");
+const hintRow = document.getElementById("hintRow");
+const levelDescEl = document.getElementById("levelDesc");
+const stringsFocusEl = document.getElementById("stringsFocus");
+
+document.querySelectorAll("#levels button").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll("#levels button").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    levelKey = btn.dataset.level;
+    const lvl = LEVELS[levelKey];
+    activeStringIds = new Set(lvl.defaultStrings);
+    scoreOk = 0; scoreErr = 0; streak = 0;
+    updateScoreUI();
+    renderFocusBtns();
+    stringsFocusEl.style.display = lvl.allowStringPick ? "block" : "none";
+    levelDescEl.innerHTML = lvl.desc;
+    renderMap();
+    newQuestion();
+  });
+});
+
+function renderFocusBtns(){
+  focusBtnsEl.innerHTML = "";
+  const lvl = LEVELS[levelKey];
+  STRINGS.forEach(s=>{
+    const btn = document.createElement("button");
+    btn.textContent = s.id + "ª";
+    if(activeStringIds.has(s.id)) btn.classList.add("on");
+    btn.addEventListener("click", ()=>{
+      if(!lvl.allowStringPick) return;
+      if(activeStringIds.has(s.id)){
+        if(activeStringIds.size > 1) activeStringIds.delete(s.id);
+      } else {
+        activeStringIds.add(s.id);
+      }
+      renderFocusBtns();
+      renderMap();
+      newQuestion();
+    });
+    focusBtnsEl.appendChild(btn);
+  });
+}
+
+function updateScoreUI(){
+  document.getElementById("scoreOk").textContent = scoreOk;
+  document.getElementById("scoreErr").textContent = scoreErr;
+  document.getElementById("streakEl").textContent = streak >= 3 ? `🔥 ${streak}` : "";
+}
+
+function noteAt(openIdx, fret){ return NOTES[(openIdx + fret) % 12]; }
+function shuffle(arr){ return arr.slice().sort(()=>Math.random()-0.5); }
+
+function renderBoard(fret){
+  boardEl.innerHTML = "";
+  const strings = document.createElement("div");
+  strings.className = "strings";
+  const line = document.createElement("div");
+  line.className = "stringline";
+  strings.appendChild(line);
+  boardEl.appendChild(strings);
+
+  const totalFrets = 12;
+  for(let f=1; f<totalFrets; f++){
+    const wire = document.createElement("div");
+    wire.className = "fretwire";
+    wire.style.left = (100 - (f/totalFrets*100)) + "%";
+    boardEl.appendChild(wire);
+  }
+  const marker = document.createElement("div");
+  marker.className = "marker";
+  marker.style.left = (100 - ((fret + 0.5)/totalFrets*100)) + "%";
+  marker.textContent = fret;
+  boardEl.appendChild(marker);
+  boardEl.style.height = "56px";
+}
+
+const LANDMARKS = [0,3,5,7,9,12];
+function nearestLandmark(fret){
+  let best = LANDMARKS[0], bestDiff = Math.abs(fret-best);
+  LANDMARKS.forEach(l=>{ const d=Math.abs(fret-l); if(d<bestDiff){best=l;bestDiff=d;} });
+  return best;
+}
+
+hintBtn.addEventListener("click", ()=>{
+  if(!current || current.type !== "fret") return;
+  const { openIdx, fret } = current;
+  const landmark = nearestLandmark(fret);
+  const landmarkNote = NOTES[(openIdx + landmark) % 12];
+  const diff = fret - landmark;
+  let text;
+  if(diff === 0){
+    text = `A própria casa ${fret} já é um posto: <b>${landmarkNote}</b>.`;
+  } else {
+    const dir = diff > 0 ? "casas pra frente" : "casas pra trás";
+    text = `Posto mais próximo: casa <b>${landmark}</b> = <b>${landmarkNote}</b>. Conte <b>${Math.abs(diff)}</b> ${dir} até a casa ${fret}.`;
+  }
+  hintText.innerHTML = text;
+  hintText.classList.add("show");
+});
+
+const OCTAVE_PARTNER = { 6:{p:4,d:2}, 5:{p:3,d:2}, 4:{p:2,d:3}, 3:{p:1,d:3}, 2:{p:4,d:-3}, 1:{p:3,d:-3} };
+function addOctMarker(trackId, fret){
+  const track = document.getElementById(trackId);
+  const m = document.createElement("div");
+  m.className = "oct-marker";
+  m.style.left = (100 - ((fret + 0.5)/12*100)) + "%";
+  m.textContent = fret;
+  track.appendChild(m);
+}
+octaveBtn.addEventListener("click", ()=>{
+  if(!current || current.type !== "fret") return;
+  const { stringId, fret, openIdx } = current;
+  const map = OCTAVE_PARTNER[stringId];
+  const partnerFret = fret + map.d;
+  const stringObj = STRINGS.find(s=>s.id===stringId);
+  const partnerObj = STRINGS.find(s=>s.id===map.p);
+  const noteName = NOTES[(openIdx + fret) % 12];
+  if(partnerFret < 0 || partnerFret > 12){
+    octaveDiagram.innerHTML = `<p class="oct-desc">Essa nota está perto da ponta do braço — o par de oitava ficaria fora do alcance mostrado, mas o padrão continua: ${stringObj.name.split(" ")[0]} e ${partnerObj.name.split(" ")[0]} têm a mesma nota com ${Math.abs(map.d)} casas de diferença.</p>`;
+  } else {
+    octaveDiagram.innerHTML = `
+      <div class="oct-row"><span class="oct-label">${stringObj.name.split(" ")[0]}</span><div class="oct-track" id="octA"></div></div>
+      <div class="oct-row"><span class="oct-label">${partnerObj.name.split(" ")[0]}</span><div class="oct-track" id="octB"></div></div>
+      <p class="oct-desc">Casa ${fret} = casa ${partnerFret} na outra corda. As duas são <b>${noteName}</b>.</p>`;
+    addOctMarker("octA", fret);
+    addOctMarker("octB", partnerFret);
+  }
+  octaveDiagram.classList.add("show");
+});
+
+function newQuestion(){
+  feedbackEl.textContent = ""; feedbackEl.className = "feedback";
+  nextBtn.classList.remove("show");
+  hintText.classList.remove("show"); hintText.innerHTML = "";
+  octaveDiagram.classList.remove("show"); octaveDiagram.innerHTML = "";
+
+  const lvl = LEVELS[levelKey];
+  const useSequence = Math.random() < lvl.sequenceMix;
+
+  if(lvl.showHints === true){ hintRow.style.display = "flex"; hintBtn.style.display="block"; octaveBtn.style.display="block"; }
+  else if(lvl.showHints === "octaveOnly"){ hintRow.style.display = "flex"; hintBtn.style.display="none"; octaveBtn.style.display="block"; }
+  else { hintRow.style.display = "none"; }
+
+  if(useSequence){
+    boardEl.style.height = "0"; boardEl.innerHTML = "";
+    const idx = Math.floor(Math.random()*12);
+    const correct = NOTES[(idx+1)%12];
+    const shown = NOTES[idx];
+    current = {type:"sequence", correct};
+    promptEl.innerHTML = `Depois de <em>${shown}</em>, vem qual nota na escala cromática?`;
+    const wrongPool = NOTES.filter(n=>n!==correct);
+    const options = shuffle([correct, ...shuffle(wrongPool).slice(0, lvl.optionCount-1)]);
+    renderOptions(options, correct);
+    return;
+  }
+
+  const pool = STRINGS.filter(s=>activeStringIds.has(s.id));
+  const s = pool[Math.floor(Math.random()*pool.length)];
+  const fret = lvl.frets[Math.floor(Math.random()*lvl.frets.length)];
+  const correct = noteAt(s.openIdx, fret);
+  current = {type:"fret", correct, openIdx:s.openIdx, fret, stringName:s.name, stringId:s.id};
+
+  renderBoard(fret);
+  promptEl.innerHTML = fret === 0
+    ? `Qual é a nota da <em>${s.name}</em> solta (casa 0)?`
+    : `Qual é a nota da <em>${s.name}</em>, casa <em>${fret}</em>?`;
+
+  const wrongPool = NOTES.filter(n=>n!==correct);
+  const options = shuffle([correct, ...shuffle(wrongPool).slice(0, lvl.optionCount-1)]);
+  renderOptions(options, correct);
+}
+
+function renderOptions(options, correct){
+  const lvl = LEVELS[levelKey];
+  optionsEl.style.gridTemplateColumns = lvl.optionCount > 4 ? "repeat(3,1fr)" : "repeat(2,1fr)";
+  optionsEl.innerHTML = "";
+  options.forEach(opt=>{
+    const btn = document.createElement("button");
+    btn.textContent = opt;
+    btn.addEventListener("click", ()=>{
+      document.querySelectorAll(".options button").forEach(b=>b.disabled = true);
+      if(opt === correct){
+        btn.classList.add("correct");
+        scoreOk++; streak++;
+        feedbackEl.textContent = "Isso aí! ✓";
+        feedbackEl.classList.add("ok");
+      } else {
+        btn.classList.add("wrong");
+        scoreErr++; streak = 0;
+        feedbackEl.textContent = `Quase — a resposta certa era ${correct}.`;
+        feedbackEl.classList.add("err");
+        document.querySelectorAll(".options button").forEach(b=>{ if(b.textContent === correct) b.classList.add("correct"); });
+      }
+      updateScoreUI();
+      nextBtn.classList.add("show");
+    });
+    optionsEl.appendChild(btn);
+  });
+}
+nextBtn.addEventListener("click", newQuestion);
+
+const LANDMARK_COLS = [12,9,7,5,3,0];
+function renderMap(){
+  const wrap = document.getElementById("mapTableWrap");
+  let html = `<table class="mapTable"><thead><tr><th></th>`;
+  LANDMARK_COLS.forEach(f=>{ html += `<th>casa ${f}</th>`; });
+  html += `</tr></thead><tbody>`;
+  STRINGS.forEach(s=>{
+    const isFocus = activeStringIds.has(s.id);
+    html += `<tr class="${isFocus ? 'focusRow' : 'dimRow'}"><td class="stringName">${s.id}ª (${NOTES[s.openIdx].split(" ")[0]})</td>`;
+    LANDMARK_COLS.forEach(f=>{
+      const note = NOTES[(s.openIdx + f) % 12].split(" ")[0];
+      html += `<td class="noteCell">${note}</td>`;
+    });
+    html += `</tr>`;
+  });
+  html += `</tbody></table>`;
+  wrap.innerHTML = html;
+}
+
+levelDescEl.innerHTML = LEVELS[levelKey].desc;
+renderFocusBtns();
+renderMap();
+newQuestion();
+</script>
+</body>
+</html>
